@@ -15,6 +15,7 @@
 ================================================================================
 """
 
+import os
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -25,6 +26,10 @@ from matplotlib.colors import LinearSegmentedColormap
 from datetime import datetime, timedelta
 import warnings
 warnings.filterwarnings('ignore')
+
+# Las figuras se guardan junto al script (funciona en cualquier equipo)
+_OUT = os.path.dirname(os.path.abspath(__file__))
+
 
 # ── Reproducibilidad ──────────────────────────────────────────────────────────
 rng = np.random.default_rng(42)
@@ -67,10 +72,12 @@ HORAS_TOTALES     = DIAS * 24
 FECHA_INICIO      = datetime(2024, 10, 1, 0, 0, 0)
 
 # Límites normativos — zona residencial/mixta
-# Ref: ISO 1996 / DS 38/11 Chile / Res. SRT 85/2012 Argentina
+# Valores ILUSTRATIVOS de ejemplo. ISO 1996 no fija limites: en un caso real
+# se usan los de la norma local segun zona (ordenanza / DS 38/11 / etc.).
 LIMITE_LEQ_DIA   = 55.0   # dBA  07:00–22:00
 LIMITE_LEQ_NOCH  = 50.0   # dBA  22:00–07:00
 LIMITE_LMAX_NOCH = 65.0   # dBA  (eventos impulsivos nocturnos)
+UMBRAL_IMPULSIVO_DB = 20.0  # dB  Lmax - L90 (heuristica de deteccion propia, no es limite normativo)
 
 # Bandas de tercio de octava (Hz) — rango ISO 1996
 TOB_FREQS = np.array([
@@ -137,8 +144,8 @@ df['Supera_Leq'] = (
     ((df['Nocturno'] == 0) & (df['Leq']  > LIMITE_LEQ_DIA))
 )
 
-# B — Evento impulsivo nocturno: Lmax - L90 > 15 dB (criterio ISO 1996-2)
-df['Impulsivo'] = (df['Nocturno'] == 1) & ((df['Lmax'] - df['L90']) > 20)
+# B — Evento impulsivo nocturno: Lmax - L90 > UMBRAL_IMPULSIVO_DB (heuristica de deteccion)
+df['Impulsivo'] = (df['Nocturno'] == 1) & ((df['Lmax'] - df['L90']) > UMBRAL_IMPULSIVO_DB)
 
 # C — Superación de Lmax absoluto nocturno
 df['Supera_Lmax'] = (df['Nocturno'] == 1) & (df['Lmax'] > LIMITE_LMAX_NOCH)
@@ -209,7 +216,7 @@ ax.legend(loc='upper right', fontsize=8.5, framealpha=.92, ncol=3)
 ax.set_ylim(28, 88)
 fig1.text(0.01, 0.01, NOTE_TEXT, **FONT_NOTE)
 plt.tight_layout()
-fig1.savefig('/home/claude/fig1_serie_7dias.png', dpi=160, bbox_inches='tight')
+fig1.savefig(os.path.join(_OUT, 'fig1_serie_7dias.png'), dpi=160, bbox_inches='tight')
 plt.close()
 print("Fig 1 — Serie temporal 7 días: OK")
 
@@ -255,7 +262,7 @@ ax.set_title('Perfil Horario Promedio — Niveles Estadísticos (Leq, L10, L90, 
 ax.legend(loc='upper right', fontsize=8.5, framealpha=.92, ncol=2)
 fig2.text(0.01, 0.01, NOTE_TEXT, **FONT_NOTE)
 plt.tight_layout()
-fig2.savefig('/home/claude/fig2_perfil_horario.png', dpi=160, bbox_inches='tight')
+fig2.savefig(os.path.join(_OUT, 'fig2_perfil_horario.png'), dpi=160, bbox_inches='tight')
 plt.close()
 print("Fig 2 — Perfil horario 24 h: OK")
 
@@ -291,7 +298,7 @@ ax.annotate('Dominancia graves\n(tráfico rodado)',
 ax.legend(fontsize=9.5, framealpha=.92)
 fig3.text(0.01, 0.01, NOTE_TEXT, **FONT_NOTE)
 plt.tight_layout()
-fig3.savefig('/home/claude/fig3_espectro_tob.png', dpi=160, bbox_inches='tight')
+fig3.savefig(os.path.join(_OUT, 'fig3_espectro_tob.png'), dpi=160, bbox_inches='tight')
 plt.close()
 print("Fig 3 — Espectro TOB: OK")
 
@@ -328,7 +335,7 @@ ax.set_title('Mapa de Calor — Distribución Espectro-Temporal del Ruido Ambien
              fontsize=12, fontweight='bold', color=C_NAVY, pad=12)
 fig4.text(0.01, 0.01, NOTE_TEXT, **FONT_NOTE)
 plt.tight_layout()
-fig4.savefig('/home/claude/fig4_heatmap.png', dpi=160, bbox_inches='tight')
+fig4.savefig(os.path.join(_OUT, 'fig4_heatmap.png'), dpi=160, bbox_inches='tight')
 plt.close()
 print("Fig 4 — Mapa de calor: OK")
 
@@ -432,7 +439,7 @@ fig5.suptitle('Dashboard — Análisis de Ruido Ambiental Urbano (7 días)\n'
               'Zona residencial/mixta · Datos sintéticos · ISO 1996-1:2016 / ISO 1996-2:2017',
               fontsize=13, fontweight='bold', color=C_NAVY, y=1.01)
 fig5.text(0.01, -0.01, NOTE_TEXT, **FONT_NOTE)
-plt.savefig('/home/claude/fig5_dashboard.png', dpi=160, bbox_inches='tight')
+plt.savefig(os.path.join(_OUT, 'fig5_dashboard.png'), dpi=160, bbox_inches='tight')
 plt.close()
 print("Fig 5 — Dashboard: OK")
 
